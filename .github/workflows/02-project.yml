@@ -1,0 +1,39 @@
+name: Project CI
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    name: Сформировать и опубликовать учебный план
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+      - name: Рассчитать план по демонстрационным задачам и лимитам
+        run: python -m deadline_planner --input data/example.json --output build/result
+      - name: Загрузить отчёт и JSON как артефакт запуска
+        id: artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: study-plan
+          path: build/result/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Показать рассчитанный план на странице запуска
+        env:
+          ARTIFACT_URL: ${{ steps.artifact.outputs.artifact-url }}
+        run: |
+          cat build/result/report.md >> "$GITHUB_STEP_SUMMARY"
+          printf '\n[Скачать артефакт study-plan](%s)\n\n' "$ARTIFACT_URL" >> "$GITHUB_STEP_SUMMARY"
+          printf 'Данные и алгоритм взяты из коммита `%s`.\n' "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"

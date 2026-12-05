@@ -1,0 +1,39 @@
+name: Quality CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  behavior:
+    name: Правила планирования и ошибки ввода
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+      - name: Выполнить модульные тесты с названиями сценариев
+        run: python -m unittest discover -s tests -v
+
+  output-contract:
+    name: Сверка готового плана с входными данными
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+      - name: Построить план из демонстрационного набора
+        run: python -m deadline_planner --input data/example.json --output build/check
+      - name: Сверить сроки, лимиты и баланс по задачам и дням
+        run: python scripts/check_plan.py data/example.json build/check/plan.json
